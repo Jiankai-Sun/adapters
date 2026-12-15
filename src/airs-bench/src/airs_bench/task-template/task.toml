@@ -1,5 +1,8 @@
 schema_version = "1.0"
 
+# The submission is carried from the agent container into the separate verifier container.
+artifacts = ["/workspace/submission.csv"]
+
 [task]
 name = "facebookresearch/airs-bench__{{task_id}}"
 description = "AIRS-Bench task {{task_name}}: {{metric}} on {{dataset}}"
@@ -20,6 +23,7 @@ difficulty = "hard"
 category = "machine-learning"
 
 [verifier]
+environment_mode = "separate"
 network_mode = "public"
 timeout_sec = 1800.0
 

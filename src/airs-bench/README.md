@@ -21,6 +21,7 @@ The normalized score uses `phi(s) = -log10(|s - s_opt|)`, where `s_opt` is the b
 - Agent-visible data (`/workspace/data`) is built at image build time with the original `prepare.py`; raw data containing test labels is deleted from the image afterwards.
 - The verifier downloads the public dataset again at verification time, builds the labelled test set with the original `evaluate_prepare.py`, runs the original `evaluate.py` and converts the metric to a reward in [0, 1] using the paper's normalized score with `estimated_worst_score` and the literature SOTA from each task's `metadata.yaml`. Raw metric and normalized score are written to `/logs/verifier/metrics.json`.
 - Oracle: submits the gold test labels (task-specific format handling for SQuAD, DuoRC, code retrieval, time series, ELI5 and APPS). A perfect submission gives reward 1.0.
+- Separate verifier (`environment_mode = "separate"`): grading runs in its own container built from `tests/Dockerfile`; only `/workspace/submission.csv` is carried over (task-level `artifacts`), so test labels never exist in the agent's container.
 - Stable task ids: kebab-case of the upstream directory name, e.g. `facebookresearch/airs-bench__graph-regression-zinc-mae`.
 
 ## Generated Task Structure
@@ -37,6 +38,7 @@ airs-bench/
 │   │   ├── solve.sh                  # runs gold.py -> /workspace/submission.csv
 │   │   ├── gold.py, download_data.py, evaluate*.py, score_config.json, ...
 │   └── tests/
+│       ├── Dockerfile                # verifier image (separate verifier)
 │       ├── test.sh                   # evaluate_prepare.py + evaluate.py + normalized score
 │       ├── score.py, score_config.json, download_data.py, evaluate*.py, ...
 ```
@@ -120,6 +122,8 @@ Oracle check (gold labels give the optimum). First run locally with the task scr
 | reward 1.0 (Docker, `harbor run`, 8 GB VM) | rideshare, APPS (raw Pass@5 0.7168: some dataset reference solutions fail the tests; normalized score 6.09 is clipped to 1.0), Kaggle web traffic (needs the memory patch below) |
 
 The other 17 tasks also reach reward 1.0 in Docker (`harbor run -p <dir> -n 2`, oracle agent, 8 GB Docker VM, 17/17 trials, 0 exceptions). All 20 tasks pass the oracle at 100%.
+
+After switching to the separate verifier, all 20 tasks were re-run on Harbor 0.28.0 (`harbor run -p <dir> -n 1`, oracle agent): 20/20 reward 1.0, 0 exceptions, 1h 02m. Negative check on `coreference-resolution-winogrande-accuracy`: reference solution gives reward 1.0 (accuracy 1.0); a deliberately wrong submission (every label flipped) gives reward 0.0 (accuracy 0.0).
 
 Reproduction commands (to be filled with the agreed agents and models):
 
