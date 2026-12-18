@@ -18,6 +18,7 @@ Harbor mapping (one Harbor task per AIRS-Bench task):
 
 from __future__ import annotations
 
+import json
 import math
 import re
 import shutil
@@ -28,9 +29,14 @@ from pathlib import Path
 import yaml
 
 AIRS_REPO_URL = "https://github.com/facebookresearch/airs-bench.git"
+# Upstream commit the adapter was written and validated against. Generation is pinned to it
+# so the copied scripts (and the EVALUATE_PATCHES below) cannot drift.
+UPSTREAM_COMMIT = "18e4f1d501069cf7d7e2740d81c2ca748c56a6a1"
 TEMPLATE_DIR = Path(__file__).parent / "task-template"
 SHARED_DIR = Path(__file__).parent / "shared"
 ORG = "facebookresearch"
+# HuggingFace dataset revisions (commit SHAs) used at image build and verification time.
+HF_REVISIONS = json.loads((SHARED_DIR / "hf_revisions.json").read_text())
 
 # Files from the original task that live in the verifier / oracle only.
 AUX_FILES = ("utils.py", "custom_labels.py", "testing_util.py")
@@ -104,19 +110,47 @@ class AIRSBenchAdapter:
         self.airs_repo = Path(airs_repo) if airs_repo else None
 
     # ------------------------------------------------------------------ source
+    @staticmethod
+    def _git(repo: Path, *args: str) -> str:
+        return subprocess.run(
+            ["git", "-C", str(repo), *args], check=True, capture_output=True, text=True
+        ).stdout.strip()
+
     def _ensure_repo(self) -> Path:
-        if self.airs_repo and self.airs_repo.exists():
+        if self.airs_repo:
+            if not self.airs_repo.exists():
+                raise SystemExit(f"--airs-repo {self.airs_repo} does not exist")
+            try:
+                head = self._git(self.airs_repo, "rev-parse", "HEAD")
+            except (subprocess.CalledProcessError, FileNotFoundError):
+                head = None
+            if head != UPSTREAM_COMMIT:
+                print(
+                    f"WARNING: {self.airs_repo} is at {head or 'an unknown revision'}, "
+                    f"the adapter is validated against {UPSTREAM_COMMIT}"
+                )
             return self.airs_repo
-        dest = Path(tempfile.gettempdir()) / "airs-bench"
-        if not dest.exists():
-            subprocess.run(
-                ["git", "clone", "--depth", "1", AIRS_REPO_URL, str(dest)], check=True
-            )
+        dest = Path(tempfile.gettempdir()) / f"airs-bench-{UPSTREAM_COMMIT[:12]}"
+        if dest.exists():
+            if self._git(dest, "rev-parse", "HEAD") != UPSTREAM_COMMIT or self._git(
+                dest, "status", "--porcelain"
+            ):
+                raise SystemExit(f"{dest} is not a clean checkout of {UPSTREAM_COMMIT}; remove it")
+            return dest
+        dest.mkdir(parents=True)
+        self._git(dest, "init", "-q")
+        self._git(dest, "remote", "add", "origin", AIRS_REPO_URL)
+        self._git(dest, "fetch", "-q", "--depth", "1", "origin", UPSTREAM_COMMIT)
+        self._git(dest, "checkout", "-q", "FETCH_HEAD")
         return dest
 
     def _tasks(self, repo: Path) -> list[Path]:
         dirs = sorted(p for p in (repo / "airsbench/tasks/rad").iterdir() if p.is_dir())
         if self.task_ids:
+            known = {d.name for d in dirs} | {slugify(d.name) for d in dirs}
+            unknown = sorted(self.task_ids - known)
+            if unknown:
+                raise SystemExit(f"unknown task ids: {', '.join(unknown)}")
             dirs = [d for d in dirs if d.name in self.task_ids or slugify(d.name) in self.task_ids]
         return dirs[: self.limit] if self.limit else dirs
 
@@ -139,6 +173,14 @@ class AIRSBenchAdapter:
         desc = (src / "project_description.md").read_text()
         params = normalized_score_params(meta)
         header = self._submission_header(desc) or li.get("scoring_column", "label")
+
+        if li["dataset"] not in HF_REVISIONS:
+            raise SystemExit(f"no pinned HF revision for dataset {li['dataset']}")
+        dataset_info = {
+            "dataset": li["dataset"],
+            "config": li["config"],
+            "revision": HF_REVISIONS[li["dataset"]],
+        }
 
         values = {
             "task_id": task_id,
@@ -167,8 +209,6 @@ class AIRSBenchAdapter:
 
         # Files shared by env build / verifier / oracle
         (out / "task_params.json").unlink(missing_ok=True)
-        import json
-
         score_cfg = {**params, "metric": li["metric"], "header": header, "task_id": task_id}
         for sub in ("tests", "solution"):
             (out / sub / "score_config.json").write_text(json.dumps(score_cfg, indent=2))
@@ -178,7 +218,7 @@ class AIRSBenchAdapter:
         build.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src / "prepare.py", build / "prepare.py")
         (build / "dataset.json").write_text(
-            json.dumps({"dataset": li["dataset"], "config": li["config"]})
+            json.dumps(dataset_info)
         )
         shutil.copy2(SHARED_DIR / "download_data.py", build / "download_data.py")
         for aux in AUX_FILES:
@@ -202,7 +242,7 @@ class AIRSBenchAdapter:
             for shared in ("download_data.py", "score.py" if sub == "tests" else "gold.py"):
                 shutil.copy2(SHARED_DIR / shared, out / sub / shared)
             (out / sub / "dataset.json").write_text(
-                json.dumps({"dataset": li["dataset"], "config": li["config"]})
+                json.dumps(dataset_info)
             )
 
         for sh in list((out / "tests").glob("*.sh")) + list((out / "solution").glob("*.sh")):

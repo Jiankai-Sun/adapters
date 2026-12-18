@@ -23,7 +23,7 @@
         "parity_matching_agents": [],
         "parity_unmatching_agents": null,
         "parity_costs": null,
-        "notes": "All 20 upstream rad/ tasks adapted. Oracle submits gold test labels. Reward is the paper's normalized score clipped to [0, 1]. Parity not run yet; Kaggle web traffic, rideshare and APPS oracles not yet verified locally."
+        "notes": "All 20 upstream rad/ tasks adapted. Oracle submits gold test labels. Reward is the paper's normalized score clipped to [0, 1]. Oracle verified 20/20 in Docker on Harbor 0.28.0 with a separate verifier. Parity not run yet."
       }
     ]
   }

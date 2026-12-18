@@ -22,6 +22,8 @@ The normalized score uses `phi(s) = -log10(|s - s_opt|)`, where `s_opt` is the b
 - The verifier downloads the public dataset again at verification time, builds the labelled test set with the original `evaluate_prepare.py`, runs the original `evaluate.py` and converts the metric to a reward in [0, 1] using the paper's normalized score with `estimated_worst_score` and the literature SOTA from each task's `metadata.yaml`. Raw metric and normalized score are written to `/logs/verifier/metrics.json`.
 - Oracle: submits the gold test labels (task-specific format handling for SQuAD, DuoRC, code retrieval, time series, ELI5 and APPS). A perfect submission gives reward 1.0.
 - Separate verifier (`environment_mode = "separate"`): grading runs in its own container built from `tests/Dockerfile`; only `/workspace/submission.csv` is carried over (task-level `artifacts`), so test labels never exist in the agent's container.
+- Verifier hardening: `score.py` rejects non-finite or missing metrics (an `Infinity` error is not full credit), reads the last evaluation block with a JSON decoder, and only a score exactly equal to the optimum is perfect. `test.sh` checks every step's exit status: a crash of the download, data preparation or evaluator leaves the trial **unscored** (no `reward.txt`, exit 1), while a missing, symlinked or invalid submission (the benchmark's own error types, or no result block) gets reward 0. The evaluator runs as an unprivileged user (`grader`) with `/tests` and `/logs/verifier` root-only, and leftover processes are killed before the result is read, because APPS executes submitted code.
+- Reproducibility: generation is pinned to upstream commit `18e4f1d501069cf7d7e2740d81c2ca748c56a6a1` and every HuggingFace dataset is pinned to a commit SHA (`shared/hf_revisions.json`).
 - Stable task ids: kebab-case of the upstream directory name, e.g. `facebookresearch/airs-bench__graph-regression-zinc-mae`.
 
 ## Generated Task Structure
@@ -92,6 +94,13 @@ uv run harbor trial start -p datasets/airs-bench/<task_id>
 uv run harbor trial start -p datasets/airs-bench/<task_id> -a <agent_name> -m "<model_name>"
 ```
 
+### Scoring tests
+
+```bash
+cd src/airs-bench
+python -m unittest discover -s tests -v    # score.py and test.sh negative fixtures
+```
+
 ## Usage: Create Task Directories
 
 ```bash
@@ -143,7 +152,9 @@ uv run harbor run -c src/airs-bench/run_airs-bench.yaml -a <agent> -m "<model>"
 - **APPS compatibility shim:** upstream `testing_util.py` imports `pyext`, which does not install on Python ≥ 3.10. The adapter ships a minimal `pyext.py` that provides only `RuntimeModule.from_string`. The APPS gold submission uses the dataset's own reference solutions (first five per problem).
 - **Pins:** `datasets==3.6.0` (script-based datasets need `trust_remote_code`), `pandas<2.2` (the Monash `rideshare` loader uses the frequency `H`, rejected by newer pandas), and `numpy<2` with `pyarrow<18` (newer pyarrow needs NumPy 2, which breaks `pandas<2.2`).
 - **Memory:** the Kaggle web-traffic task (145k series) and APPS (code execution) are memory heavy. Upstream `evaluate.py` of the Kaggle task builds two full columns as python lists (more than 7 GB), so the adapter applies a memory-only patch that reads those columns in batches (`EVALUATE_PATCHES` in `adapter.py`); the MASE computation is untouched. The oracle for this task submits full-length series (zeros for the training part), as upstream `evaluate.py` expects.
-- **Reward:** normalized score is clipped to [0, 1]; the upstream score can exceed 1 when a run beats SOTA. The unclipped value is in `metrics.json`.
+- **Reward vs. upstream clipping:** the reward is the normalized score clipped to [0, 1]. Upstream's summary notebook (`create_summary_plots.ipynb`) clips only at 0, so a run that beats the literature SOTA scores above 1 upstream (APPS `sota = 0.187` and ELI5 `sota = 0.269` are the likely cases). The unclipped value is in `metrics.json["normalized_score"]`. Parity will compare the unclipped normalized score, with lower clipping only, on both sides; the clipped reward is reported separately.
+- **Tampering check:** an APPS submission whose code tries to overwrite `reward.txt` and `score.py`, forge the evaluator output and start a delayed background writer scores only its real result (reward 0.0039, Pass@5 0.0008).
+- **Evaluator failure classes:** a non-zero evaluator exit counts as an invalid submission only for the exception types upstream evaluators raise on malformed input (`ValueError`, `KeyError`, `JSONDecodeError`, ...) or an argparse rejection of the submission file; `ImportError`, `MemoryError`, signals (exit ≥ 128) and the like leave the trial unscored.
 - **Prompt:** instructions are the upstream project descriptions unchanged, plus a note about the Harbor paths (`/workspace`).
 
 ## Installation / Prerequisites

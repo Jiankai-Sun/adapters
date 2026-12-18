@@ -16,10 +16,10 @@ def main() -> None:
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     cfg = json.loads((Path(__file__).parent / "dataset.json").read_text())
-    name, config = cfg["dataset"], cfg["config"]
+    name, config, revision = cfg["dataset"], cfg["config"], cfg["revision"]
     for attempt in range(3):
         try:
-            ds = load_dataset(name, name=config, trust_remote_code=True)
+            ds = load_dataset(name, name=config, revision=revision, trust_remote_code=True)
             ds.save_to_disk(os.path.join(args.out, name, config))
             print(f"saved {name}/{config} -> {args.out}")
             return

@@ -13,6 +13,9 @@ RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/wh
         torchmetrics tqdm transformers matplotlib pyyaml \
         rouge_score evaluate sktime nltk absl-py
 
+# Unprivileged user for running the evaluator (it may execute submitted code, e.g. APPS).
+RUN useradd -m -s /bin/bash grader
+
 WORKDIR /workspace
 
 COPY . /tests/
