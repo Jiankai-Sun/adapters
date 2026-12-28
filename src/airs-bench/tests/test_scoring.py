@@ -67,6 +67,18 @@ class ScoreUnit(unittest.TestCase):
         with self.assertRaises(score.InfraError):  # printed a perfect score, then crashed
             self.reward(OK % "0.0", tb + "RuntimeError: boom", rc=2)
 
+    def test_crash_after_result_is_unscored_for_any_exception_type(self):
+        tb = "Traceback (most recent call last):\n  ...\n"
+        for exc in ("RuntimeError: boom", "ValueError: late failure", "KeyError: 'x'"):
+            with self.assertRaises(score.InfraError, msg=exc):
+                self.reward(OK % "0.0", tb + exc, rc=1)
+
+    def test_duplicate_json_keys_are_rejected(self):
+        with self.assertRaises(score.InfraError):
+            self.reward('--- EVALUATION RESULT ---\n{"MAE": 0.0, "MAE": 10.0}\n')
+        with self.assertRaises(score.InfraError):
+            self.reward('--- EVALUATION RESULT ---\n{"MAE": 10.0, "mae": 0.0}\n')
+
 
 class VerifierScript(unittest.TestCase):
     """test.sh with stub downloader / evaluator (non-root, so it runs without the grader user)."""
@@ -130,6 +142,14 @@ class VerifierScript(unittest.TestCase):
             "evaluate.py",
             "import sys\nprint('--- EVALUATION RESULT ---'); print('{\"MAE\": 0.0}')\n"
             "sys.stderr.write('RuntimeError: boom\\n'); sys.exit(2)",
+        )
+        r = self.run_script()
+        self.assertEqual((r.returncode, self.reward()), (1, None))
+
+    def test_valueerror_after_printing_result_is_unscored(self):
+        self.stub(
+            "evaluate.py",
+            "print('--- EVALUATION RESULT ---'); print('{\"MAE\": 0.0}')\nraise ValueError('late')",
         )
         r = self.run_script()
         self.assertEqual((r.returncode, self.reward()), (1, None))

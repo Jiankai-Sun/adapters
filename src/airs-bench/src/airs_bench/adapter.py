@@ -132,11 +132,16 @@ class AIRSBenchAdapter:
             return self.airs_repo
         dest = Path(tempfile.gettempdir()) / f"airs-bench-{UPSTREAM_COMMIT[:12]}"
         if dest.exists():
-            if self._git(dest, "rev-parse", "HEAD") != UPSTREAM_COMMIT or self._git(
-                dest, "status", "--porcelain"
-            ):
-                raise SystemExit(f"{dest} is not a clean checkout of {UPSTREAM_COMMIT}; remove it")
-            return dest
+            try:
+                ok = self._git(dest, "rev-parse", "HEAD") == UPSTREAM_COMMIT and not self._git(
+                    dest, "status", "--porcelain"
+                )
+            except (subprocess.CalledProcessError, FileNotFoundError):
+                ok = False
+            if ok:
+                return dest
+            # stale or partially cleaned temp cache: rebuild it from the pinned commit
+            shutil.rmtree(dest)
         dest.mkdir(parents=True)
         self._git(dest, "init", "-q")
         self._git(dest, "remote", "add", "origin", AIRS_REPO_URL)
