@@ -12,8 +12,12 @@
     "adapter_pr": [
       "https://github.com/harbor-index/adapters/pull/11"
     ],
-    "dataset_pr": [],
-    "parity_pr": [],
+    "dataset_pr": [
+      "https://github.com/harbor-framework/harbor-datasets/pull/426"
+    ],
+    "parity_pr": [
+      "https://github.com/harbor-index/adapters/pull/11#issuecomment-8203151625"
+    ],
     "metrics": [
       {
         "benchmark_name": "AIRS-Bench",
@@ -226,8 +230,12 @@
     "adapter_pr": [
       "https://github.com/harbor-index/adapters/pull/11"
     ],
-    "dataset_pr": [],
-    "parity_pr": [],
+    "dataset_pr": [
+      "https://github.com/harbor-framework/harbor-datasets/pull/426"
+    ],
+    "parity_pr": [
+      "https://github.com/harbor-index/adapters/pull/11#issuecomment-8203151625"
+    ],
     "metrics": [
       {
         "benchmark_name": "AIRS-Bench",
