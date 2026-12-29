@@ -9,7 +9,9 @@
     "number_of_runs": 2,
     "notes": "Same Codex CLI 0.180.0 and same model on both sides, via an OpenAI-compatible inference gateway. Original side: Codex run in a generic python+deps Docker image on upstream prepare.py data with the upstream project_description.md as prompt (MLGym/aira-dojo need API-key scaffolds), scored by upstream evaluate_prepare.py/evaluate.py + adapter score.py. 13 of 20 tasks (QM9x4, ZINC, APPS, Kaggle web-traffic excluded: GPU/RAM). 2 runs per task per side. Metric: AIRS-Bench normalized score, lower-clipped at 0 only; missing/invalid submission = 0 on both sides. Winogrande upstream prompt says (1531,1) but test has 1267 rows, so many runs invalid on both sides. Strong model agents can download public HF datasets with test labels (same exposure upstream), inflating some scores above 1. gpt-5-mini sometimes ends its turn early (no submission, scored 0).",
     "original_parity_repo": null,
-    "adapter_pr": [],
+    "adapter_pr": [
+      "https://github.com/harbor-index/adapters/pull/11"
+    ],
     "dataset_pr": [],
     "parity_pr": [],
     "metrics": [
@@ -221,7 +223,9 @@
     "number_of_runs": 2,
     "notes": "Same Codex CLI 0.180.0 and same model on both sides, via an OpenAI-compatible inference gateway. Original side: Codex run in a generic python+deps Docker image on upstream prepare.py data with the upstream project_description.md as prompt (MLGym/aira-dojo need API-key scaffolds), scored by upstream evaluate_prepare.py/evaluate.py + adapter score.py. 13 of 20 tasks (QM9x4, ZINC, APPS, Kaggle web-traffic excluded: GPU/RAM). 2 runs per task per side. Metric: AIRS-Bench normalized score, lower-clipped at 0 only; missing/invalid submission = 0 on both sides. Winogrande upstream prompt says (1531,1) but test has 1267 rows, so many runs invalid on both sides. Strong model agents can download public HF datasets with test labels (same exposure upstream), inflating some scores above 1. One Harbor CodeXGlue trial hit an agent setup timeout and was rerun.",
     "original_parity_repo": null,
-    "adapter_pr": [],
+    "adapter_pr": [
+      "https://github.com/harbor-index/adapters/pull/11"
+    ],
     "dataset_pr": [],
     "parity_pr": [],
     "metrics": [
