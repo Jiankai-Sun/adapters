@@ -119,18 +119,19 @@ Available flags:
 
 **Method.** Upstream harnesses (MLGym, aira-dojo) are LLM-API scaffolds, so both sides run the **same Codex CLI (0.180.0) and the same model**. Harbor side: `harbor run -a codex`. Original side: Codex in a generic python + task-dependencies Docker image, on data produced by upstream `prepare.py`, prompted with the unchanged upstream `project_description.md` (plus a short environment note), scored by upstream `evaluate_prepare.py`/`evaluate.py` and the adapter's `score.py`. Scripts are in `parity/` (`run_original.py`, `aggregate_parity.py`, `orig-image/Dockerfile`).
 
-**Scope.** 13 of 20 tasks, 2 runs per task per side. QM9 (x4), ZINC, APPS and Kaggle web-traffic are excluded (GPU / RAM needs). Metric: AIRS-Bench normalized score, lower-clipped at 0 only (not clipped above). The value is computed from the raw metric with the same formula as upstream's `normalize_score_log` (an exact optimum uses the distance `|0.999 - optimum|`), and parity runs are rescored with it; a missing or invalid submission scores 0 on both sides, while runs that ended in an infrastructure error are not counted as 0: `aggregate_parity.py` lists them and stops until they are rerun. Values are mean +/- sample SEM over runs of the macro mean across tasks; per-task numbers are in `parity_experiment.json`.
+**Scope.** 13 of 20 tasks, 3 runs per task per side. QM9 (x4), ZINC, APPS and Kaggle web-traffic are excluded (GPU / RAM needs). Metric: AIRS-Bench normalized score, lower-clipped at 0 only (not clipped above). The value is computed from the raw metric with the same formula as upstream's `normalize_score_log` (an exact optimum uses the distance `|0.999 - optimum|`), and parity runs are rescored with it; a missing or invalid submission scores 0 on both sides, while runs that ended in an infrastructure error are not counted as 0: `aggregate_parity.py` lists them and stops until they are rerun. Values are mean +/- sample SEM over runs of the macro mean across tasks; per-task numbers are in `parity_experiment.json`.
 
 | Agent | Model | Metric | Number of Runs | Dataset Size | Original Benchmark Performance | Harbor Adapter Performance |
 |-------|-------|--------|----------------|--------------|--------------------------------|----------------------------|
-| codex@0.180.0 | openai/gpt-5-mini | normalized score (mean over 13 tasks) | 2 | 13 | 0.267 +/- 0.029 | 0.284 +/- 0.013 |
-| codex@0.180.0 | openai/gpt-6-sol | normalized score (mean over 13 tasks) | 2 | 13 | 2.542 +/- 0.311 | 1.422 +/- 0.417 |
+| codex@0.180.0 | openai/gpt-5-mini | normalized score (mean over 13 tasks) | 3 | 13 | 0.235 +/- 0.037 | 0.288 +/- 0.008 |
+| codex@0.180.0 | openai/gpt-6-sol | normalized score (mean over 13 tasks) | 3 | 13 | 2.658 +/- 0.214 | 1.602 +/- 0.301 |
 
 **Caveats.**
 - Winogrande: the upstream prompt says the submission has shape (1531, 1) but the test set has 1267 rows, so many runs are invalid on both sides (upstream inconsistency, not an adapter bug).
 - Agents can reach the internet. gpt-6-sol downloaded public HuggingFace source datasets that include test labels (e.g. SICK, FinQA, rideshare), giving scores of 1.0 or more; the same exposure exists in the upstream setup. Harbor's `allowlist` network mode filters by host only and cannot block datasets while allowing pretrained models on huggingface.co, so the adapter leaves it unchanged. Maintainers: please say if you want a stricter policy.
-- gpt-5-mini sometimes ends its Codex turn early without a submission (scored 0 on both sides). Variance with 2 runs is large; a few tasks (CodeXGlue, rideshare) differ a lot between sides for this reason.
-- One Harbor trial failed with an agent setup timeout and was rerun.
+- gpt-5-mini sometimes ends its Codex turn early without a submission (scored 0 on both sides). Variance with 3 runs is still large; a few tasks (CodeXGlue, rideshare) differ a lot between sides for this reason.
+- Harbor trials that failed with an infrastructure error (an agent setup timeout, an apt network error while installing Codex) were rerun and not counted as 0.
+- gpt-6-sol macro means are dominated by runs that downloaded labelled public datasets (upstream-style normalization is unbounded above, e.g. ELI5 at a perfect ROUGE-L), so per-task values are more informative than the macro mean for that model.
 
 Oracle check (gold labels give the optimum). First run locally with the task scripts outside Docker, then with `harbor run` in Docker:
 

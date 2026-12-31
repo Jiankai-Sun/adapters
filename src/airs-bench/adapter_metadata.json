@@ -29,7 +29,7 @@
           "codex@0.180.0+openai/gpt-5-mini"
         ],
         "parity_unmatching_agents": null,
-        "parity_costs": "gpt-5-mini and gpt-6-sol via an inference gateway; roughly 104 Codex trials in total (13 tasks x 2 runs x 2 sides x 2 models); exact cost not metered",
+        "parity_costs": "Estimated: gpt-5-mini about $5 in total (Harbor side used 7.9M input / 0.16M output tokens over 40 trials; both sides at list price $0.25 / $2 per M tokens, upper bound without caching). gpt-6-sol: Harbor side used 162M input / 0.72M output tokens over 40 trials via an inference gateway that does not meter cost; USD not available.",
         "notes": "All 20 upstream rad/ tasks adapted. Oracle submits gold test labels. Reward is the paper's normalized score clipped to [0, 1]. Oracle verified 20/20 in Docker on Harbor 0.28.0 with a separate verifier. Parity run on 13/20 tasks with codex + gpt-5-mini and gpt-6-sol (2 runs per side); see README."
       }
     ]
