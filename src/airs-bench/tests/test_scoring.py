@@ -27,6 +27,18 @@ class ScoreUnit(unittest.TestCase):
         self.assertEqual(self.reward(OK % "0.0"), 1.0)
         self.assertEqual(self.reward(OK % "10.0"), 0.0)
 
+    def test_normalized_score_matches_upstream_notebook(self):
+        # upstream normalize_score_log: an exact optimum uses |0.999 - opt| as the distance
+        yelp = {"metric": "Accuracy", "worst": 0.18208, "sota": 0.778, "optimal": 1.0}
+        a = score.score("--- EVALUATION RESULT ---\n{\"Accuracy\": 0.999}\n", "", 0, yelp)
+        b = score.score("--- EVALUATION RESULT ---\n{\"Accuracy\": 1.0}\n", "", 0, yelp)
+        self.assertAlmostEqual(a["normalized_score"], 5.143, places=3)
+        self.assertAlmostEqual(b["normalized_score"], 5.143, places=3)
+        self.assertEqual((a["reward"], b["reward"]), (1.0, 1.0))
+
+    def test_exact_optimum_keeps_reward_one_when_lower_is_better(self):
+        self.assertEqual(self.reward(OK % "0.0"), 1.0)  # s_opt = 0: upstream-style NS is tiny, reward stays 1
+
     def test_infinite_error_is_not_full_credit(self):
         with self.assertRaises(score.InfraError):
             self.reward("--- EVALUATION RESULT ---\n{\"MAE\": Infinity}\n")

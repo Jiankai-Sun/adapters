@@ -240,15 +240,15 @@
       {
         "benchmark_name": "AIRS-Bench",
         "metric": "normalized score (unclipped above), mean over 13 tasks",
-        "original": "1.097 +/- 0.368",
-        "harbor": "1.153 +/- 0.252",
+        "original": "2.542 +/- 0.311",
+        "harbor": "1.422 +/- 0.417",
         "original_runs": [
-          1.4655,
-          0.7292
+          2.2311,
+          2.8533
         ],
         "harbor_runs": [
-          0.9012,
-          1.4055
+          1.0046,
+          1.8386
         ]
       },
       {
@@ -268,14 +268,14 @@
       {
         "benchmark_name": "AIRS-Bench",
         "metric": "normalized score (unclipped above) - CoreferenceResolutionSuperGLUEWSCAccuracy",
-        "original": "1.000 +/- 0.000",
-        "harbor": "1.244 +/- 0.244",
+        "original": "2.292 +/- 0.000",
+        "harbor": "1.890 +/- 0.402",
         "original_runs": [
-          1.0,
-          1.0
+          2.292,
+          2.292
         ],
         "harbor_runs": [
-          1.0,
+          2.292,
           1.4881
         ]
       },
@@ -296,10 +296,10 @@
       {
         "benchmark_name": "AIRS-Bench",
         "metric": "normalized score (unclipped above) - MathQuestionAnsweringSVAMPAccuracy",
-        "original": "1.219 +/- 0.219",
+        "original": "1.932 +/- 0.494",
         "harbor": "1.445 +/- 0.071",
         "original_runs": [
-          1.0,
+          2.4261,
           1.438
         ],
         "harbor_runs": [
@@ -324,11 +324,11 @@
       {
         "benchmark_name": "AIRS-Bench",
         "metric": "normalized score (unclipped above) - QuestionAnsweringEli5RougeL",
-        "original": "0.712 +/- 0.288",
+        "original": "11.318 +/- 10.894",
         "harbor": "0.462 +/- 0.020",
         "original_runs": [
           0.4241,
-          1.0
+          22.2116
         ],
         "harbor_runs": [
           0.4421,
@@ -338,15 +338,15 @@
       {
         "benchmark_name": "AIRS-Bench",
         "metric": "normalized score (unclipped above) - QuestionAnsweringFinqaAccuracy",
-        "original": "1.000 +/- 0.000",
-        "harbor": "0.746 +/- 0.254",
+        "original": "4.558 +/- 0.000",
+        "harbor": "2.525 +/- 2.033",
         "original_runs": [
-          1.0,
-          1.0
+          4.5581,
+          4.5581
         ],
         "harbor_runs": [
           0.4922,
-          1.0
+          4.5581
         ]
       },
       {
@@ -380,15 +380,15 @@
       {
         "benchmark_name": "AIRS-Bench",
         "metric": "normalized score (unclipped above) - TextualClassificationSickAccuracy",
-        "original": "1.022 +/- 0.022",
-        "harbor": "1.045 +/- 0.045",
+        "original": "2.058 +/- 1.015",
+        "harbor": "2.081 +/- 0.992",
         "original_runs": [
-          1.0,
+          3.0727,
           1.0431
         ],
         "harbor_runs": [
           1.0893,
-          1.0
+          3.0727
         ]
       },
       {
@@ -408,25 +408,25 @@
       {
         "benchmark_name": "AIRS-Bench",
         "metric": "normalized score (unclipped above) - TimeSeriesForecastingRideshareMAE",
-        "original": "1.090 +/- 0.090",
-        "harbor": "3.510 +/- 2.510",
+        "original": "1.116 +/- 0.064",
+        "harbor": "3.536 +/- 2.484",
         "original_runs": [
-          1.0,
+          1.0527,
           1.1798
         ],
         "harbor_runs": [
-          1.0,
+          1.0527,
           6.0198
         ]
       },
       {
         "benchmark_name": "AIRS-Bench",
         "metric": "normalized score (unclipped above) - TimeSeriesForecastingSolarWeeklyMAE",
-        "original": "1.000 +/- 0.000",
+        "original": "2.551 +/- 0.000",
         "harbor": "0.899 +/- 0.009",
         "original_runs": [
-          1.0,
-          1.0
+          2.5508,
+          2.5508
         ],
         "harbor_runs": [
           0.9081,

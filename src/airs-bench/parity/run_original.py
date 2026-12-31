@@ -10,7 +10,7 @@ Usage (inside a venv that has the task's python deps):
   python run_original.py --airs-repo <clone> --upstream-task CoreferenceResolutionWinograndeAccuracy \
       --task-dir <generated harbor task dir> --out <dir> --run 1 --model <model> --codex-config <toml>
 """
-import argparse
+import json, argparse
 import os
 import shutil
 import subprocess
@@ -86,6 +86,7 @@ def main() -> int:
     reward = work / "reward.txt"
     if not sub.is_file() or sub.is_symlink():
         reward.write_text("0\n")
+        (work / "metrics.json").write_text(json.dumps({"invalid_submission": "no submission file", "reward": 0.0}))
         print("no submission -> reward 0")
         return 0
     ev = Path(tempfile.mkdtemp(prefix="eval_"))
